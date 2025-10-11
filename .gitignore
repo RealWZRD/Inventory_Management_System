@@ -2,3 +2,9 @@
 # Local environment
 
 env
+
+# Congig for DB
+
+config
+
+config.py

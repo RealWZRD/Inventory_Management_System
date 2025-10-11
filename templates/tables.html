@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Огляд таблиць БД</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h3>Меню</h3>
+            </div>
+            <ul class="sidebar-nav">
+                <li><a href="#">📈 Панель статистики</a></li>
+                <li><a href="/products">📦 Товари</a></li>
+                <li><a href="/tables">🗂️ Огляд таблиць</a></li>
+                <li><a href="#">📥 Прихідні накладні</a></li>
+                <li><a href="#">📤 Видаткові накладні</a></li>
+                <li><a href="#">🚚 Постачальники</a></li>
+                <li><a href="#">👥 Клієнти</a></li>
+                <li><a href="#">👷‍♂️ Співробітники</a></li>
+                <li class="sidebar-footer"><a href="/">🚪 Вихід</a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <header>
+                <h1>Таблиці в базі даних "{{ db_name }}"</h1>
+            </header>
+
+            <div class="container">
+                <p>Тут показано список усіх таблиць у вашій базі даних. У майбутньому кожне посилання буде вести на сторінку для перегляду та редагування даних цієї таблиці.</p>
+                
+                <div class="table-list">
+                    <ul>
+                        {% for table_name in tables %}
+                            <li>
+                                <a href="#">{{ table_name }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <style>
+                .table-list ul {
+                    list-style: none;
+                    padding: 0;
+                }
+                .table-list li a {
+                    display: block;
+                    padding: 15px;
+                    background-color: #f8f9fa;
+                    margin-bottom: 8px;
+                    border-radius: 6px;
+                    text-decoration: none;
+                    color: #333;
+                    font-weight: 500;
+                    transition: all 0.2s ease-in-out;
+                }
+                .table-list li a:hover {
+                    background-color: #e9ecef;
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+                }
+            </style>
+        </main>
+    </div>
+
+</body>
+</html>

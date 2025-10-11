@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система управління складом</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <style>
+        /* Додамо трохи стилів спеціально для цієї сторінки */
+        .welcome-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            background-color: #f0f2f5;
+        }
+        .welcome-box {
+            background: white;
+            padding: 50px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="welcome-container">
+        <div class="welcome-box">
+            <h1>Вітаємо в системі управління складом</h1>
+            <p>Увійдіть, щоб розпочати роботу</p>
+            <a href="/products" class="btn">Перейти до товарів</a>
+        </div>
+    </div>
+
+</body>
+</html>
