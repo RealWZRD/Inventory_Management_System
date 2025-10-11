@@ -8,3 +8,5 @@ env
 config
 
 config.py
+
+__pycache__
