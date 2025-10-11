@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прихідні накладні</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header"><h3>Меню</h3></div>
+            <ul class="sidebar-nav">
+                <li><a href="/stocks">📦 Залишки на складах</a></li>
+                <li class="active"><a href="/invoices/in">📥 Прихідні накладні</a></li>
+                <li><a href="/invoices/out">📤 Видаткові накладні</a></li>
+                <hr>
+                <li><a href="/products">📝 Товари</a></li>
+                <li><a href="/suppliers">🚚 Постачальники</a></li>
+                <li><a href="/customers">👥 Клієнти</a></li>
+                <li><a href="/employees">👷‍♂️ Співробітники</a></li>
+                <li><a href="/tables">🗂️ Огляд таблиць</a></li>
+                <li class="sidebar-footer"><a href="/">🚪 Вихід</a></li>
+            </ul>
+        </nav>
+        <main class="main-content">
+            <header><h1>Прихідні накладні</h1></header>
+            <div class="container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№ накладної</th>
+                            <th>Дата отримання</th>
+                            <th>Постачальник</th>
+                            <th>Склад</th>
+                            <th>Загальна сума</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in invoices %}
+                        <tr>
+                            <td>{{ invoice.invoiceIN_number }}</td>
+                            <td>{{ invoice.date_receipt.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ invoice.supplier_NAME }}</td>
+                            <td>{{ invoice.warehouse_name }}</td>
+                            <td>{{ "%.2f"|format(invoice.total_amount_UAH) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

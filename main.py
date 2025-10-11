@@ -87,5 +87,127 @@ def show_tables():
     # Передаємо список назв таблиць у новий шаблон
     return render_template('tables.html', tables=table_names, db_name=DB_NAME)
 
+@app.route('/suppliers')
+def list_suppliers():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM suppliers;")
+    suppliers_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('suppliers.html', suppliers=suppliers_data)
+
+# Маршрут для відображення списку клієнтів
+@app.route('/customers')
+def list_customers():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM customers;")
+    customers_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return render_template('customers.html', customers=customers_data)
+
+# Маршрут для відображення списку співробітників
+@app.route('/employees')
+def list_employees():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM employee;")
+    employees_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return render_template('employees.html', employees=employees_data)
+
+@app.route('/stocks')
+def list_stocks():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    # Запит, який об'єднує 3 таблиці: stocks, product, warehouses
+    query = """
+    SELECT 
+        p.product_name,
+        w.warehouse_name,
+        s.quantity,
+        p.measurement
+    FROM stocks AS s
+    JOIN product AS p ON s.product_id = p.product_id
+    JOIN warehouses AS w ON s.warehouse_id = w.Warehouse_ID
+    ORDER BY w.warehouse_name, p.product_name;
+    """
+    cursor.execute(query)
+    stocks_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('stocks.html', stocks=stocks_data)
+
+@app.route('/invoices/in')
+def list_incoming_invoices():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    query = """
+    SELECT 
+        i.invoiceIN_number,
+        i.date_receipt,
+        s.supplier_NAME,
+        w.warehouse_name,
+        i.total_amount_UAH
+    FROM invoicein_metadata AS i
+    JOIN suppliers AS s ON i.supplier_id = s.supplier_ID
+    JOIN warehouses AS w ON i.warehouse_ID = w.warehouse_ID
+    ORDER BY i.invoiceIN_number;
+    """
+    cursor.execute(query)
+    invoices_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('invoices_in.html', invoices=invoices_data)
+
+@app.route('/invoices/out')
+def list_outgoing_invoices():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    query = """
+    SELECT 
+        i.invoiceOUT_number,
+        i.shipment,
+        c.Customer_Name,
+        e.Name AS employee_name,
+        i.total_amount
+    FROM invoiceOUT_metadata AS i
+    JOIN customers AS c ON i.customer_id = c.Customer_ID
+    JOIN employee AS e ON i.employee_id = e.employee_ID
+    ORDER BY invoiceOUT_number;
+    """
+    cursor.execute(query)
+    invoices_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('invoices_out.html', invoices=invoices_data)
+
 if __name__ == '__main__':
     app.run(debug=True)

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Видаткові накладні</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header"><h3>Меню</h3></div>
+            <ul class="sidebar-nav">
+                <li><a href="/stocks">📦 Залишки на складах</a></li>
+                <li><a href="/invoices/in">📥 Прихідні накладні</a></li>
+                <li class="active"><a href="/invoices/out">📤 Видаткові накладні</a></li>
+                <hr>
+                <li><a href="/products">📝 Товари</a></li>
+                <li><a href="/suppliers">🚚 Постачальники</a></li>
+                <li><a href="/customers">👥 Клієнти</a></li>
+                <li><a href="/employees">👷‍♂️ Співробітники</a></li>
+                <li><a href="/tables">🗂️ Огляд таблиць</a></li>
+                <li class="sidebar-footer"><a href="/">🚪 Вихід</a></li>
+            </ul>
+        </nav>
+        <main class="main-content">
+            <header><h1>Видаткові накладні</h1></header>
+            <div class="container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№ накладної</th>
+                            <th>Дата відвантаження</th>
+                            <th>Клієнт</th>
+                            <th>Відповідальний</th>
+                            <th>Загальна сума</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in invoices %}
+                        <tr>
+                            <td>{{ invoice.invoiceOUT_number }}</td>
+                            <td>{{ invoice.shipment.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ invoice.Customer_Name }}</td>
+                            <td>{{ invoice.employee_name }}</td>
+                            <td>{{ "%.2f"|format(invoice.total_amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
