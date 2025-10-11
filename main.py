@@ -209,5 +209,65 @@ def list_outgoing_invoices():
     
     return render_template('invoices_out.html', invoices=invoices_data)
 
+@app.route('/categories')
+def list_categories():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM category;")
+    categories_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('categories.html', categories=categories_data)
+
+@app.route('/pricing')
+def show_pricing():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    
+    # Це складний запит, який робить наступне:
+    # 1. Створює тимчасову таблицю `avg_purchase_prices` з середньою ціною закупівлі для кожного товару.
+    # 2. Створює тимчасову таблицю `avg_sale_prices` з середньою ціною продажу для кожного товару.
+    # 3. Об'єднує ці дані з основною таблицею товарів, розраховуючи націнку.
+    query = """
+    WITH avg_purchase_prices AS (
+        SELECT 
+            product_id, 
+            AVG(unit_price) as avg_purchase_price
+        FROM InvoiceIN_Product
+        GROUP BY product_id
+    ),
+    avg_sale_prices AS (
+        SELECT 
+            product_id, 
+            AVG(unit_price) as avg_sale_price
+        FROM InvoiceOUT_Product
+        GROUP BY product_id
+    )
+    SELECT 
+        p.product_name,
+        -- Додано функцію ROUND() для заокруглення --
+        ROUND(COALESCE(sales.avg_sale_price, 0), 2) as sale_price,
+        ROUND(COALESCE(purchase.avg_purchase_price, 0), 2) as purchase_price,
+        ROUND((COALESCE(sales.avg_sale_price, 0) - COALESCE(purchase.avg_purchase_price, 0)), 2) as markup
+    FROM product p
+    LEFT JOIN avg_purchase_prices purchase ON p.product_id = purchase.product_id
+    LEFT JOIN avg_sale_prices sales ON p.product_id = sales.product_id
+    ORDER BY p.product_name;
+    """
+
+    cursor.execute(query)
+    pricing_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('pricing.html', pricing_data=pricing_data)
+
 if __name__ == '__main__':
     app.run(debug=True)
