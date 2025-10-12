@@ -5,6 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Категорії товарів</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <style>
+    .page-header { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        margin-bottom: 20px;
+    }
+    .actions-column { 
+        width: 160px; /* Збільшимо ширину колонки для кнопок */
+        text-align: right; 
+        white-space: nowrap; /* Запобігаємо перенесенню кнопок на новий рядок */
+    }
+    .btn-action { 
+        display: inline-block; /* Робимо їх блочними елементами, що вирівнюються в рядок */
+        text-decoration: none; 
+        padding: 5px 10px; 
+        border-radius: 4px; 
+        margin-left: 8px; /* Додамо трохи відступу між кнопками */
+        color: white;
+        font-weight: bold; /* Зробимо текст кнопок жирнішим */
+        min-width: 30px; /* Мінімальна ширина для іконок */
+        text-align: center; /* Центруємо вміст */
+    }
+    .btn-edit { background-color: #ffc107; } /* Жовтий */
+    .btn-delete { background-color: #dc3545; } /* Червоний */
+    </style>
+    
 </head>
 <body>
     <div class="app-container">
@@ -18,7 +45,7 @@
                 <li><a href="/invoices/out">📤 Видаткові накладні</a></li>
                 <hr>
                 <li><a href="/products">📝 Товари</a></li>
-                <li><a href="/categories">📂 Категорії</a></li>
+                <li class="active"><a href="/categories">📂 Категорії</a></li>
                 <li><a href="/suppliers">🚚 Постачальники</a></li>
                 <li><a href="/customers">👥 Клієнти</a></li>
                 <li><a href="/employees">👷‍♂️ Співробітники</a></li>
@@ -27,13 +54,17 @@
             </ul>
         </nav>
         <main class="main-content">
-            <header><h1>Категорії товарів</h1></header>
+            <div class="page-header">
+                <h1>Категорії товарів</h1>
+                <a href="{{ url_for('add_category') }}" class="btn">Додати нову категорію</a>
+            </div>
             <div class="container">
                 <table>
                     <thead>
                         <tr>
                             <th>ID Категорії</th>
                             <th>Назва категорії</th>
+                            <th class="actions-column">Дії</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -41,6 +72,10 @@
                         <tr>
                             <td>{{ category.category_ID }}</td>
                             <td>{{ category.category_name }}</td>
+                            <td>
+                                <a href="{{ url_for('edit_category', category_id=category.category_ID) }}" class="btn-action btn-edit">✏️ Редагувати</a>
+                                <a href="{{ url_for('delete_category', category_id=category.category_ID) }}" class="btn-action btn-delete" onclick="return confirm('Ви впевнені?');">🗑️</a>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>

@@ -1,6 +1,6 @@
 # main.py
 
-from flask import Flask, render_template
+from flask import Flask, render_template, request, redirect, url_for
 import mysql.connector
 from config import DB_HOST, DB_USER, DB_PASSWORD, DB_NAME
 
@@ -46,7 +46,7 @@ def list_products():
         p.measurement,
         COALESCE(SUM(s.quantity), 0) AS total_quantity
     FROM product AS p
-    LEFT JOIN category AS c ON p.product_category = c.category_id
+    LEFT JOIN category AS c ON p.product_category = c.category_ID
     LEFT JOIN stocks AS s ON p.product_id = s.product_id
     GROUP BY p.product_id
     ORDER BY p.product_name;
@@ -269,5 +269,71 @@ def show_pricing():
     
     return render_template('pricing.html', pricing_data=pricing_data)
 
+@app.route('/category/add', methods=['GET', 'POST'])
+def add_category():
+    # Цей блок виконується, коли ви натискаєте "Зберегти" у формі
+    if request.method == 'POST':
+        # Отримуємо назву категорії з форми
+        category_name = request.form['category_name']
+        
+        # Перевіряємо, чи назва не порожня
+        if category_name:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            # Вставляємо нові дані в таблицю `category`
+            cursor.execute("INSERT INTO category (category_name) VALUES (%s)", (category_name,))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            # Перенаправляємо користувача назад на сторінку зі списком категорій
+            return redirect(url_for('list_categories'))
+
+    # Цей рядок виконується при першому переході на сторінку (GET-запит)
+    # Він просто показує сторінку з формою
+    return render_template('forms/category_form.html', action='add')
+
+# Маршрут для редагування категорії
+@app.route('/category/edit/<int:category_id>', methods=['GET', 'POST'])
+def edit_category(category_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # Якщо ми зберігаємо форму (метод POST)
+    if request.method == 'POST':
+        category_name = request.form['category_name']
+        if category_name:
+            cursor.execute("UPDATE category SET category_name = %s WHERE category_ID = %s", (category_name, category_id))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_categories'))
+
+    # Якщо ми просто завантажуємо сторінку (метод GET)
+    # Знаходимо категорію за її ID, щоб показати поточну назву у формі
+    cursor.execute("SELECT * FROM category WHERE category_ID = %s", (category_id,))
+    category = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    
+    # Відкриваємо ту саму форму, що й для додавання, але передаємо в неї дані про категорію
+    return render_template('forms/category_form.html', action='edit', category=category)
+
+# Маршрут для видалення категорії
+@app.route('/category/delete/<int:category_id>')
+def delete_category(category_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    # Використовуємо DELETE для видалення запису за його ID
+    cursor.execute("DELETE FROM category WHERE category_ID = %s", (category_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    # Повертаємо користувача на сторінку зі списком категорій
+    return redirect(url_for('list_categories'))
+
 if __name__ == '__main__':
     app.run(debug=True)
+    
+    
