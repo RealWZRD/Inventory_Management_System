@@ -5,6 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Список Клієнтів</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <style>
+        .page-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 20px; 
+        }
+        .actions-column { 
+            width: 160px; 
+            text-align: right; 
+            white-space: nowrap; 
+        }
+        .btn-action { 
+            display: inline-block; 
+            text-decoration: none; 
+            padding: 5px 10px; 
+            border-radius: 4px; 
+            margin-left: 8px; 
+            color: white; 
+            font-weight: bold; 
+            min-width: 30px; 
+            text-align: center; 
+        }
+        .btn-edit { background-color: #ffc107; }
+        .btn-delete { background-color: #dc3545; }
+    </style>
 </head>
 <body>
     <div class="app-container">
@@ -20,23 +46,26 @@
                 <li><a href="/products">📝 Товари</a></li>
                 <li><a href="/categories">📂 Категорії</a></li>
                 <li><a href="/suppliers">🚚 Постачальники</a></li>
-                <li><a href="/customers">👥 Клієнти</a></li>
-                <li><a href="/employees">👷‍♂️ Співробітники</a></li>
+                <li class="active"><a href="/customers">👥 Клієнти</a></li>
+                <li><a href="/employee">👷‍♂️ Співробітники</a></li>
                 <li><a href="/tables">🗂️ Огляд таблиць</a></li>
                 <li class="sidebar-footer"><a href="/">🚪 Вихід</a></li>
             </ul>
         </nav>
-
         <main class="main-content">
-            <header><h1>Список Клієнтів</h1></header>
+            <div class="page-header">
+                <h1>Список Клієнтів</h1>
+                <a href="{{ url_for('add_customer') }}" class="btn">Додати нового клієнта</a>
+            </div>
             <div class="container">
                 <table>
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>Ім'я клієнта / Назва компанії</th>
+                            <th>Назва компанії / Ім'я</th>
                             <th>Контактна особа</th>
                             <th>Телефон</th>
+                            <th class="actions-column">Дії</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -46,6 +75,10 @@
                             <td>{{ customer.Customer_Name }}</td>
                             <td>{{ customer.Contact_Person }}</td>
                             <td>{{ customer.Phone }}</td>
+                            <td>
+                                <a href="{{ url_for('edit_customer', customer_id=customer.customer_ID) }}" class="btn-action btn-edit">✏️ Редагувати</a>
+                                <a href="{{ url_for('delete_customer', customer_id=customer.customer_ID) }}" class="btn-action btn-delete" onclick="return confirm('Ви впевнені?');">🗑️</a>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>

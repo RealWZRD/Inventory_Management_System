@@ -116,21 +116,6 @@ def list_customers():
 
     return render_template('customers.html', customers=customers_data)
 
-# Маршрут для відображення списку співробітників
-@app.route('/employees')
-def list_employees():
-    conn = get_db_connection()
-    if conn is None:
-        return "<h1>Помилка підключення до бази даних</h1>"
-
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM employee;")
-    employees_data = cursor.fetchall()
-    cursor.close()
-    conn.close()
-
-    return render_template('employees.html', employees=employees_data)
-
 @app.route('/stocks')
 def list_stocks():
     conn = get_db_connection()
@@ -332,6 +317,138 @@ def delete_category(category_id):
 
     # Повертаємо користувача на сторінку зі списком категорій
     return redirect(url_for('list_categories'))
+
+# --- CRUD для Клієнтів ---
+
+# Маршрут для додавання нового клієнта
+@app.route('/customer/add', methods=['GET', 'POST'])
+def add_customer():
+    if request.method == 'POST':
+        customer_name = request.form['customer_name']
+        contact_person = request.form['contact_person']
+        phone = request.form['phone']
+        
+        if customer_name:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            query = "INSERT INTO customers (Customer_Name, Contact_Person, Phone) VALUES (%s, %s, %s)"
+            cursor.execute(query, (customer_name, contact_person, phone))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_customers'))
+
+    return render_template('forms/customer_form.html', action='add')
+
+# Маршрут для редагування клієнта
+@app.route('/customer/edit/<int:customer_id>', methods=['GET', 'POST'])
+def edit_customer(customer_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        customer_name = request.form['customer_name']
+        contact_person = request.form['contact_person']
+        phone = request.form['phone']
+        
+        if customer_name:
+            query = """
+            UPDATE customers 
+            SET Customer_Name = %s, Contact_Person = %s, Phone = %s 
+            WHERE customer_ID = %s
+            """
+            cursor.execute(query, (customer_name, contact_person, phone, customer_id))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_customers'))
+
+    cursor.execute("SELECT * FROM customers WHERE customer_ID = %s", (customer_id,))
+    customer = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    
+    return render_template('forms/customer_form.html', action='edit', customer=customer)
+
+# Маршрут для видалення клієнта
+@app.route('/customer/delete/<int:customer_id>')
+def delete_customer(customer_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM customers WHERE customer_ID = %s", (customer_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return redirect(url_for('list_customers'))
+
+@app.route('/employee')
+def list_employees():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM employee;")
+    employees_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return render_template('employees.html', employees=employees_data)
+
+# Маршрут для додавання нового співробітника
+@app.route('/employee/add', methods=['GET', 'POST'])
+def add_employee():
+    if request.method == 'POST':
+        name = request.form['name']
+        position = request.form['position']
+        
+        if name:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            query = "INSERT INTO employee (Name, Position) VALUES (%s, %s)"
+            cursor.execute(query, (name, position))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_employees'))
+
+    return render_template('forms/employee_form.html', action='add')
+
+# Маршрут для редагування співробітника
+@app.route('/employee/edit/<int:employee_id>', methods=['GET', 'POST'])
+def edit_employee(employee_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        name = request.form['name']
+        position = request.form['position']
+        
+        if name:
+            query = "UPDATE employee SET Name = %s, Position = %s WHERE employee_ID = %s"
+            cursor.execute(query, (name, position, employee_id))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_employees'))
+
+    cursor.execute("SELECT * FROM employee WHERE employee_ID = %s", (employee_id,))
+    employee = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    
+    return render_template('forms/employee_form.html', action='edit', employee=employee)
+
+# Маршрут для видалення співробітника
+@app.route('/employee/delete/<int:employee_id>')
+def delete_employee(employee_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM employee WHERE employee_ID = %s", (employee_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return redirect(url_for('list_employees'))
 
 if __name__ == '__main__':
     app.run(debug=True)
