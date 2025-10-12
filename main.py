@@ -37,9 +37,9 @@ def list_products():
     # SQL-запит для отримання даних про товари
     # Ми використовуємо LEFT JOIN, щоб отримати назву категорії
     # та підраховуємо загальну кількість на складах через SUM()
-    query = """
+    query = f"""
     SELECT
-        p.product_id,
+        p.product_ID, -- <--- ЗМІНЕНО ТУТ
         p.product_name,
         p.product_description,
         c.category_name,
@@ -47,9 +47,8 @@ def list_products():
         COALESCE(SUM(s.quantity), 0) AS total_quantity
     FROM product AS p
     LEFT JOIN category AS c ON p.product_category = c.category_ID
-    LEFT JOIN stocks AS s ON p.product_id = s.product_id
-    GROUP BY p.product_id
-    ORDER BY p.product_name;
+    LEFT JOIN stocks AS s ON p.product_id = s.product_ID
+    GROUP BY p.product_ID, p.product_name, p.product_description, c.category_name, p.measurement;
     """
 
     cursor.execute(query)
@@ -513,6 +512,93 @@ def delete_supplier(supplier_id):
     cursor.close()
     conn.close()
     return redirect(url_for('list_suppliers'))
+
+# --- CRUD для Товарів ---
+
+# Маршрут для додавання нового товару
+@app.route('/product/add', methods=['GET', 'POST'])
+def add_product():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        product_name = request.form['product_name']
+        product_description = request.form['product_description']
+        measurement = request.form['measurement']
+        product_category = request.form['product_category']
+        expiration = request.form['expiration']
+
+        if product_name:
+            query = """
+            INSERT INTO product (product_name, product_description, measurement, product_category, expiration) 
+            VALUES (%s, %s, %s, %s, %s)
+            """
+            # Якщо термін придатності не вказаний, передаємо NULL
+            exp_date = expiration if expiration else None
+            cursor.execute(query, (product_name, product_description, measurement, product_category, exp_date))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_products'))
+
+    # Отримуємо список категорій для випадаючого списку у формі
+    cursor.execute("SELECT * FROM category ORDER BY category_name;")
+    categories = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('forms/product_form.html', action='add', categories=categories)
+
+# Маршрут для редагування товару
+@app.route('/product/edit/<int:product_id>', methods=['GET', 'POST'])
+def edit_product(product_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        product_name = request.form['product_name']
+        product_description = request.form['product_description']
+        measurement = request.form['measurement']
+        product_category = request.form['product_category']
+        expiration = request.form['expiration']
+
+        if product_name:
+            query = """
+            UPDATE product 
+            SET product_name = %s, product_description = %s, measurement = %s, 
+                product_category = %s, expiration = %s
+            WHERE product_ID = %s
+            """
+            exp_date = expiration if expiration else None
+            cursor.execute(query, (product_name, product_description, measurement, product_category, exp_date, product_id))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_products'))
+
+    # Отримуємо дані про товар
+    cursor.execute("SELECT * FROM product WHERE product_ID = %s", (product_id,))
+    product = cursor.fetchone()
+    
+    # Отримуємо список всіх категорій для випадаючого списку
+    cursor.execute("SELECT * FROM category ORDER BY category_name;")
+    categories = cursor.fetchall()
+    
+    cursor.close()
+    conn.close()
+    
+    return render_template('forms/product_form.html', action='edit', product=product, categories=categories)
+
+# Маршрут для видалення товару
+@app.route('/product/delete/<int:product_id>')
+def delete_product(product_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM product WHERE product_ID = %s", (product_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return redirect(url_for('list_products'))
 
 if __name__ == '__main__':
     app.run(debug=True)
