@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Редагувати' if action == 'edit' else 'Додати' }} постачальника</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <style>
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input { width: 100%; max-width: 400px; padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+        .form-actions { margin-top: 20px; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-secondary:hover { background-color: #5a6268; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header"><h3>Меню</h3></div>
+            <ul class="sidebar-nav">
+                <li><a href="/pricing">📈 Аналіз цін</a></li>
+                <hr>
+                <li><a href="/stocks">📦 Залишки на складах</a></li>
+                <li><a href="/invoices/in">📥 Прихідні накладні</a></li>
+                <li><a href="/invoices/out">📤 Видаткові накладні</a></li>
+                <hr>
+                <li><a href="/products">📝 Товари</a></li>
+                <li><a href="/categories">📂 Категорії</a></li>
+                <li class="active"><a href="/suppliers">🚚 Постачальники</a></li>
+                <li><a href="/customers">👥 Клієнти</a></li>
+                <li><a href="/employee">👷‍♂️ Співробітники</a></li>
+                <li><a href="/tables">🗂️ Огляд таблиць</a></li>
+                <li class="sidebar-footer"><a href="/">🚪 Вихід</a></li>
+            </ul>
+        </nav>
+        <main class="main-content">
+            <header>
+                <h1>{{ 'Редагувати дані постачальника' if action == 'edit' else 'Додати нового постачальника' }}</h1>
+            </header>
+            <div class="container">
+                <form method="POST">
+                    <div class="form-group">
+                        <label for="supplier_name">Назва компанії:</label>
+                        <input type="text" id="supplier_name" name="supplier_name" 
+                               value="{{ supplier.supplier_NAME if supplier else '' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact_person">Контактна особа:</label>
+                        <input type="text" id="contact_person" name="contact_person" 
+                               value="{{ supplier.Contact_Person if supplier else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Телефон:</label>
+                        <input type="text" id="phone" name="phone" 
+                               value="{{ supplier.Phone if supplier else '' }}">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn">Зберегти</button>
+                        <a href="{{ url_for('list_suppliers') }}" class="btn btn-secondary">Скасувати</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

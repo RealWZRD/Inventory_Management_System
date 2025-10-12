@@ -87,20 +87,6 @@ def show_tables():
     # Передаємо список назв таблиць у новий шаблон
     return render_template('tables.html', tables=table_names, db_name=DB_NAME)
 
-@app.route('/suppliers')
-def list_suppliers():
-    conn = get_db_connection()
-    if conn is None:
-        return "<h1>Помилка підключення до бази даних</h1>"
-
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM suppliers;")
-    suppliers_data = cursor.fetchall()
-    cursor.close()
-    conn.close()
-    
-    return render_template('suppliers.html', suppliers=suppliers_data)
-
 # Маршрут для відображення списку клієнтів
 @app.route('/customers')
 def list_customers():
@@ -381,7 +367,7 @@ def delete_customer(customer_id):
     conn.close()
     return redirect(url_for('list_customers'))
 
-@app.route('/employee')
+@app.route('/employees')
 def list_employees():
     conn = get_db_connection()
     if conn is None:
@@ -449,6 +435,84 @@ def delete_employee(employee_id):
     cursor.close()
     conn.close()
     return redirect(url_for('list_employees'))
+
+# --- CRUD для Постачальників ---
+
+# Маршрут для відображення списку постачальників
+@app.route('/suppliers')
+def list_suppliers():
+    conn = get_db_connection()
+    if conn is None:
+        return "<h1>Помилка підключення до бази даних</h1>"
+
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM suppliers;")
+    suppliers_data = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    
+    return render_template('suppliers.html', suppliers=suppliers_data)
+
+# Маршрут для додавання нового постачальника
+@app.route('/supplier/add', methods=['GET', 'POST'])
+def add_supplier():
+    if request.method == 'POST':
+        supplier_name = request.form['supplier_name']
+        contact_person = request.form['contact_person']
+        phone = request.form['phone']
+        
+        if supplier_name:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            query = "INSERT INTO suppliers (supplier_NAME, Contact_Person, Phone) VALUES (%s, %s, %s)"
+            cursor.execute(query, (supplier_name, contact_person, phone))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_suppliers'))
+
+    return render_template('forms/supplier_form.html', action='add')
+
+# Маршрут для редагування постачальника
+@app.route('/supplier/edit/<int:supplier_id>', methods=['GET', 'POST'])
+def edit_supplier(supplier_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        supplier_name = request.form['supplier_name']
+        contact_person = request.form['contact_person']
+        phone = request.form['phone']
+        
+        if supplier_name:
+            query = """
+            UPDATE suppliers 
+            SET supplier_NAME = %s, Contact_Person = %s, Phone = %s 
+            WHERE supplier_ID = %s
+            """
+            cursor.execute(query, (supplier_name, contact_person, phone, supplier_id))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            return redirect(url_for('list_suppliers'))
+
+    cursor.execute("SELECT * FROM suppliers WHERE supplier_ID = %s", (supplier_id,))
+    supplier = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    
+    return render_template('forms/supplier_form.html', action='edit', supplier=supplier)
+
+# Маршрут для видалення постачальника
+@app.route('/supplier/delete/<int:supplier_id>')
+def delete_supplier(supplier_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM suppliers WHERE supplier_ID = %s", (supplier_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return redirect(url_for('list_suppliers'))
 
 if __name__ == '__main__':
     app.run(debug=True)
