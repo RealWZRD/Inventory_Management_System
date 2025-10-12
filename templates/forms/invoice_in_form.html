@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Створити прихідну накладну</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <style>
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; max-width: 400px; padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+        .products-table { width: 100%; margin-top: 20px; }
+        .products-table th, .products-table td { text-align: left; padding: 8px; }
+        .products-table input { width: 100%; }
+        .products-table select { width: 100%; }
+        .btn-danger { background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .form-actions { margin-top: 20px; }
+        .btn-secondary { background-color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            </nav>
+        <main class="main-content">
+            <header><h1>Створити нову прихідну накладну</h1></header>
+            <div class="container">
+                <form method="POST">
+                    <fieldset>
+                        <legend>Основна інформація</legend>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="invoice_number">Номер накладної:</label>
+                                <input type="text" id="invoice_number" name="invoice_number" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="date_receipt">Дата отримання:</label>
+                                <input type="date" id="date_receipt" name="date_receipt" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="supplier_id">Постачальник:</label>
+                                <select id="supplier_id" name="supplier_id" required>
+                                    <option value="">Виберіть постачальника</option>
+                                    {% for supplier in suppliers %}
+                                        <option value="{{ supplier.supplier_ID }}">{{ supplier.supplier_NAME }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="warehouse_id">Прийняти на склад:</label>
+                                <select id="warehouse_id" name="warehouse_id" required>
+                                    <option value="">Виберіть склад</option>
+                                    {% for warehouse in warehouses %}
+                                        <option value="{{ warehouse.Warehouse_ID }}">{{ warehouse.warehouse_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Товари</legend>
+                        <table class="products-table">
+                            <thead>
+                                <tr>
+                                    <th>Товар</th>
+                                    <th style="width: 120px;">Кількість</th>
+                                    <th style="width: 120px;">Ціна за од.</th>
+                                    <th style="width: 50px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="product-lines">
+                                </tbody>
+                        </table>
+                        <button type="button" id="add-product-btn" class="btn">Додати товар</button>
+                    </fieldset>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn">Зберегти накладну</button>
+                        <a href="{{ url_for('list_incoming_invoices') }}" class="btn btn-secondary">Скасувати</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <template id="product-row-template">
+        <tr>
+            <td>
+                <select name="product_id" required>
+                    <option value="">Виберіть товар</option>
+                    {% for product in products %}
+                        <option value="{{ product.product_ID }}">{{ product.product_name }}</option>
+                    {% endfor %}
+                </select>
+            </td>
+            <td><input type="number" name="quantity" step="0.001" min="0" required></td>
+            <td><input type="number" name="unit_price" step="0.01" min="0" required></td>
+            <td><button type="button" class="btn-danger remove-row-btn">X</button></td>
+        </tr>
+    </template>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const addProductBtn = document.getElementById('add-product-btn');
+            const productLinesTbody = document.getElementById('product-lines');
+            const productRowTemplate = document.getElementById('product-row-template');
+
+            // Функція для додавання нового рядка
+            function addProductRow() {
+                const newRow = productRowTemplate.content.cloneNode(true);
+                productLinesTbody.appendChild(newRow);
+            }
+
+            // Додаємо перший рядок одразу при завантаженні
+            addProductRow();
+
+            // Додаємо новий рядок по кліку на кнопку
+            addProductBtn.addEventListener('click', addProductRow);
+
+            // Видалення рядка (використовуємо делегування подій)
+            productLinesTbody.addEventListener('click', function(event) {
+                if (event.target && event.target.classList.contains('remove-row-btn')) {
+                    event.target.closest('tr').remove();
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

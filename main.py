@@ -1,6 +1,6 @@
 # main.py
 
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, flash
 import mysql.connector
 from config import DB_HOST, DB_USER, DB_PASSWORD, DB_NAME
 
@@ -600,6 +600,186 @@ def delete_product(product_id):
     conn.close()
     return redirect(url_for('list_products'))
 
+# --- CRUD для Прихідних накладних ---
+
+@app.route('/invoice/in/add', methods=['GET', 'POST'])
+def add_incoming_invoice():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        # ... (отримання даних з форми, розрахунок total_amount) ...
+        invoice_number = request.form['invoice_number']
+        date_receipt = request.form['date_receipt']
+        supplier_id = request.form['supplier_id']
+        warehouse_id = request.form['warehouse_id']
+        
+        product_ids = request.form.getlist('product_id')
+        quantities = request.form.getlist('quantity')
+        unit_prices = request.form.getlist('unit_price')
+
+        total_amount = sum([float(q) * float(p) for q, p in zip(quantities, unit_prices)])
+
+        try:
+            # ... (код для вставки в invoicein_metadata) ...
+            meta_query = """
+            INSERT INTO invoicein_metadata 
+            (invoiceIN_number, date_receipt, supplier_id, warehouse_ID, total_amount_UAH) 
+            VALUES (%s, %s, %s, %s, %s)
+            """
+            cursor.execute(meta_query, (invoice_number, date_receipt, supplier_id, warehouse_id, total_amount))
+            
+            new_invoice_id = cursor.lastrowid
+
+            for i in range(len(product_ids)):
+                product_id = product_ids[i]
+                quantity = float(quantities[i])
+                unit_price = float(unit_prices[i])
+
+                # ... (код для вставки в invoicein_product) ...
+                prod_query = """
+                INSERT INTO invoicein_product (invoiceIN_id, product_id, quantity, unit_price) 
+                VALUES (%s, %s, %s, %s)
+                """
+                cursor.execute(prod_query, (new_invoice_id, product_id, quantity, unit_price))
+                
+                # --- ВИПРАВЛЕНО РЕГІСТР ТУТ ---
+                # Перевіряємо, чи є вже такий товар на цьому складі
+                cursor.execute("SELECT ID, quantity FROM stocks WHERE product_ID = %s AND warehouse_ID = %s", (product_id, warehouse_id))
+                stock_item = cursor.fetchone()
+
+                if stock_item:
+                    # Якщо є - оновлюємо кількість
+                    new_quantity = stock_item['quantity'] + quantity
+                    cursor.execute("UPDATE stocks SET quantity = %s WHERE ID = %s", (new_quantity, stock_item['ID']))
+                else:
+                    # Якщо немає - створюємо новий запис
+                    cursor.execute("INSERT INTO stocks (product_ID, warehouse_ID, quantity) VALUES (%s, %s, %s)", (product_id, warehouse_id, quantity))
+                # --- КІНЕЦЬ ВИПРАВЛЕННЯ ---
+
+            conn.commit()
+
+        except mysql.connector.Error as err:
+            conn.rollback()
+            print(f"Error: {err}") # <-- Дуже важливо дивитися на цю помилку в терміналі
+            return "<h1>Помилка при збереженні накладної</h1>"
+        finally:
+            cursor.close()
+            conn.close()
+
+        return redirect(url_for('list_incoming_invoices'))
+    else:
+        # ... (код для відображення форми) ...
+        cursor.execute("SELECT supplier_ID, supplier_NAME FROM suppliers ORDER BY supplier_NAME;")
+        suppliers = cursor.fetchall()
+        
+        cursor.execute("SELECT Warehouse_ID, warehouse_name FROM warehouses ORDER BY warehouse_name;")
+        warehouses = cursor.fetchall()
+        
+        cursor.execute("SELECT product_ID, product_name FROM product ORDER BY product_name;")
+        products = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return render_template('forms/invoice_in_form.html', suppliers=suppliers, warehouses=warehouses, products=products)
+
+# --- CRUD для Видаткових накладних ---
+
+@app.route('/invoice/out/add', methods=['GET', 'POST'])
+def add_outgoing_invoice():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # --- Обробка відправленої форми ---
+    if request.method == 'POST':
+        # 1. Отримуємо дані
+        invoice_number = request.form['invoice_number']
+        shipment_date = request.form['shipment_date']
+        customer_id = request.form['customer_id']
+        employee_id = request.form['employee_id']
+        warehouse_id = request.form['warehouse_id']
+        
+        product_ids = request.form.getlist('product_id')
+        quantities = [float(q) for q in request.form.getlist('quantity')]
+        unit_prices = [float(p) for p in request.form.getlist('unit_price')]
+
+        try:
+            # --- КРОК А: Перевірка наявності товару на складі (ВАЖЛИВО!) ---
+            for i in range(len(product_ids)):
+                product_id = product_ids[i]
+                quantity_needed = quantities[i]
+                
+                cursor.execute("SELECT quantity, (SELECT product_name FROM product WHERE product_ID = %s) as name FROM stocks WHERE product_id = %s AND warehouse_id = %s", (product_id, product_id, warehouse_id))
+                stock_item = cursor.fetchone()
+
+                if not stock_item or stock_item['quantity'] < quantity_needed:
+                    product_name = stock_item['name'] if stock_item else "Невідомий товар"
+                    stock_quantity = stock_item['quantity'] if stock_item else 0
+                    flash(f"Помилка: Недостатньо товару '{product_name}' на складі! В наявності: {stock_quantity}, потрібно: {quantity_needed}", 'danger')
+                    return redirect(url_for('add_outgoing_invoice'))
+
+            # --- Якщо всі товари є в наявності, продовжуємо ---
+            
+            # 2. Розраховуємо загальну суму
+            total_amount = sum([q * p for q, p in zip(quantities, unit_prices)])
+
+            # 3. Вставляємо дані в 'invoiceout_metadata'
+            meta_query = """
+            INSERT INTO invoiceout_metadata (invoiceOUT_number, shipment, customer_id, warehouse_id, total_amount, employee_id) 
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """
+            cursor.execute(meta_query, (invoice_number, shipment_date, customer_id, warehouse_id, total_amount, employee_id))
+            
+            # 4. Отримуємо ID нової накладної
+            new_invoice_id = cursor.lastrowid
+
+            # 5. Додаємо товари в 'invoiceout_product' та СПИСУЄМО із залишків
+            for i in range(len(product_ids)):
+                product_id = product_ids[i]
+                quantity = quantities[i]
+                unit_price = unit_prices[i]
+
+                # Додаємо товар у накладну
+                cursor.execute("INSERT INTO invoiceout_product (invoice_id, product_id, quantity, unit_price) VALUES (%s, %s, %s, %s)", 
+                               (new_invoice_id, product_id, quantity, unit_price))
+
+                # Списуємо товар зі складу
+                cursor.execute("UPDATE stocks SET quantity = quantity - %s WHERE product_id = %s AND warehouse_id = %s", 
+                               (quantity, product_id, warehouse_id))
+            
+            conn.commit()
+
+        except mysql.connector.Error as err:
+            conn.rollback()
+            print(f"Error: {err}")
+            flash(f"Сталася помилка бази даних: {err}", 'danger')
+            return redirect(url_for('add_outgoing_invoice'))
+        finally:
+            cursor.close()
+            conn.close()
+
+        return redirect(url_for('list_outgoing_invoices'))
+    
+    # --- Відображення порожньої форми ---
+    else:
+        cursor.execute("SELECT customer_ID, Customer_Name FROM customers ORDER BY Customer_Name;")
+        customers = cursor.fetchall()
+        
+        cursor.execute("SELECT Warehouse_ID, warehouse_name FROM warehouses ORDER BY warehouse_name;")
+        warehouses = cursor.fetchall()
+        
+        cursor.execute("SELECT product_ID, product_name FROM product ORDER BY product_name;")
+        products = cursor.fetchall()
+
+        cursor.execute("SELECT employee_ID, Name FROM employee ORDER BY Name;")
+        employees = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return render_template('forms/invoice_out_form.html', customers=customers, warehouses=warehouses, products=products, employees=employees)
+    
 if __name__ == '__main__':
     app.run(debug=True)
     

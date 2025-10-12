@@ -26,9 +26,13 @@
                 <li class="sidebar-footer"><a href="/">🚪 Вихід</a></li>
             </ul>
         </nav>
-        
+
         <main class="main-content">
-            <header><h1>Видаткові накладні</h1></header>
+            <header class="page-header">
+                <h1>Видаткові накладні</h1>
+                <a href="{{ url_for('add_outgoing_invoice') }}" class="btn">Створити видаткову накладну</a>
+            </header>
+            <style>.page-header { display: flex; justify-content: space-between; align-items: center; }</style>
             <div class="container">
                 <table>
                     <thead>
