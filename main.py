@@ -780,6 +780,54 @@ def add_outgoing_invoice():
         
         return render_template('forms/invoice_out_form.html', customers=customers, warehouses=warehouses, products=products, employees=employees)
     
+@app.route('/statistics')
+def show_statistics():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # --- 1. ОНОВЛЕНИЙ ЗАПИТ: Продажі по співробітниках (за вашим методом) ---
+    query_employees = """
+    SELECT 
+        e.Name,
+        SUM(im.total_amount) as total_sales
+    FROM employee e
+    JOIN invoiceout_metadata im ON e.employee_ID = im.employee_id
+    GROUP BY e.employee_ID
+    ORDER BY total_sales DESC;
+    """
+    cursor.execute(query_employees)
+    employee_sales_data = cursor.fetchall()
+    
+    employee_labels = [row['Name'] for row in employee_sales_data]
+    employee_values = [float(row['total_sales']) for row in employee_sales_data]
+
+    # --- 2. ОНОВЛЕНИЙ ЗАПИТ: Частка продажів по ТОВАРАХ ---
+    query_products = """
+    SELECT
+        p.product_name,
+        SUM(ip.quantity * ip.unit_price) as total_sales
+    FROM product p
+    JOIN invoiceout_product ip ON p.product_ID = ip.product_id
+    GROUP BY p.product_ID
+    ORDER BY total_sales DESC;
+    """
+    cursor.execute(query_products)
+    product_sales_data = cursor.fetchall()
+
+    # Змінюємо назви змінних для ясності
+    product_labels = [row['product_name'] for row in product_sales_data]
+    product_values = [float(row['total_sales']) for row in product_sales_data]
+
+    cursor.close()
+    conn.close()
+
+    # Передаємо нові змінні у шаблон
+    return render_template('statistics.html',
+                           employee_labels=employee_labels,
+                           employee_values=employee_values,
+                           product_labels=product_labels,
+                           product_values=product_values)
+        
 if __name__ == '__main__':
     app.run(debug=True)
     
